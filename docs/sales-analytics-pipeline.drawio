@@ -1,0 +1,190 @@
+<mxfile host="app.diagrams.net" modified="2026-12-14T00:00:00.000Z" agent="claude" version="24.0.0" type="device">
+  <diagram name="Sales Analytics Pipeline" id="sales-analytics-arch">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1220" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <mxCell id="t1" value="Sales Analytics Pipeline — Phase 1 architecture" style="text;html=1;align=left;verticalAlign=middle;fontSize=20;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="20" y="-5" width="700" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="t2" value="revised 2026-12-14" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;fontColor=#999999" vertex="1" parent="1">
+          <mxGeometry x="640" y="5" width="200" height="20" as="geometry" />
+        </mxCell>
+
+        <mxCell id="b1" value="SOURCE" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fafafa;strokeColor=none;fontSize=13;fontStyle=1;fontColor=#888888" vertex="1" parent="1">
+          <mxGeometry x="20" y="40" width="110" height="190" as="geometry" />
+        </mxCell>
+        <mxCell id="b2" value="LANDING" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fafafa;strokeColor=none;fontSize=13;fontStyle=1;fontColor=#888888" vertex="1" parent="1">
+          <mxGeometry x="20" y="240" width="110" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="b3" value="BRONZE" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fafafa;strokeColor=none;fontSize=13;fontStyle=1;fontColor=#888888" vertex="1" parent="1">
+          <mxGeometry x="20" y="400" width="110" height="95" as="geometry" />
+        </mxCell>
+        <mxCell id="b4" value="SILVER" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fafafa;strokeColor=none;fontSize=13;fontStyle=1;fontColor=#888888" vertex="1" parent="1">
+          <mxGeometry x="20" y="505" width="110" height="345" as="geometry" />
+        </mxCell>
+        <mxCell id="b5" value="GOLD" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fafafa;strokeColor=none;fontSize=13;fontStyle=1;fontColor=#888888" vertex="1" parent="1">
+          <mxGeometry x="20" y="860" width="110" height="105" as="geometry" />
+        </mxCell>
+        <mxCell id="b6" value="EXPORT" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fafafa;strokeColor=none;fontSize=13;fontStyle=1;fontColor=#888888" vertex="1" parent="1">
+          <mxGeometry x="20" y="975" width="110" height="215" as="geometry" />
+        </mxCell>
+
+        <mxCell id="n10" value="&lt;b&gt;PostgreSQL (RDS)&lt;/b&gt;&lt;br&gt;dea_analytics_dev · raw schema" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11" vertex="1" parent="1">
+          <mxGeometry x="460" y="55" width="280" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="n11" value="&lt;b&gt;aws_s3.query_export_to_s3()&lt;/b&gt;&lt;br&gt;plain dump — SELECT raw_data, insert_date&lt;br&gt;identical for all three tables" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11" vertex="1" parent="1">
+          <mxGeometry x="460" y="145" width="280" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="n12" value="&lt;b&gt;⚠ Source retains 30 days — and the window rolls&lt;/b&gt;&lt;br&gt;&lt;br&gt;Measured 2026-12-09: 11-09 → 12-08&lt;br&gt;Measured 2026-12-14: 11-15 → 12-14&lt;br&gt;&lt;br&gt;Nothing older than 30 days can be re-exported.&lt;br&gt;&lt;b&gt;Bronze is the only durable history.&lt;/b&gt;&lt;br&gt;&lt;br&gt;The only non-Snowflake component in the design." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=10;align=left;verticalAlign=top;spacing=10" vertex="1" parent="1">
+          <mxGeometry x="800" y="55" width="300" height="150" as="geometry" />
+        </mxCell>
+
+        <mxCell id="n20" value="&lt;b&gt;S3 landing&lt;/b&gt;&lt;br&gt;s3://&amp;lt;bucket&amp;gt;/sales_analytics/&amp;lt;table&amp;gt;/dt=YYYY-MM-DD/" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11" vertex="1" parent="1">
+          <mxGeometry x="400" y="255" width="400" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="n21" value="&lt;b&gt;External Stage&lt;/b&gt; + JSON file format&amp;nbsp;&amp;nbsp;·&amp;nbsp;&amp;nbsp;COPY INTO with a &lt;b&gt;per-table SELECT&lt;/b&gt;&amp;nbsp;&amp;nbsp;·&amp;nbsp;&amp;nbsp;REMOVE once the row count confirms" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11" vertex="1" parent="1">
+          <mxGeometry x="160" y="340" width="940" height="45" as="geometry" />
+        </mxCell>
+
+        <mxCell id="n30" value="&lt;b&gt;LEAD_ACTIVITIES_RAW&lt;/b&gt;&lt;br&gt;$1:raw_data" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#999999;fontSize=11" vertex="1" parent="1">
+          <mxGeometry x="160" y="415" width="230" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="n31" value="&lt;b&gt;CUSTOM_ACTIVITIES_RAW&lt;/b&gt;&lt;br&gt;$1:raw_data:JSON_OBJECT" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#999999;fontSize=11" vertex="1" parent="1">
+          <mxGeometry x="590" y="415" width="230" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="n32" value="&lt;b&gt;CLOSE_CRM_USERS_RAW&lt;/b&gt;&lt;br&gt;$1:raw_data:JSON_OBJECT" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#999999;fontSize=11" vertex="1" parent="1">
+          <mxGeometry x="870" y="415" width="230" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="n33" value="INSERT_DATE always from the Postgres column — the inner value is capture time, not load time" style="text;html=1;align=left;verticalAlign=middle;fontSize=10;fontColor=#777777;fontStyle=2" vertex="1" parent="1">
+          <mxGeometry x="1130" y="420" width="300" height="50" as="geometry" />
+        </mxCell>
+
+        <mxCell id="n40" value="LEAD_ACTIVITIES_PROCESSED_TRANSIENT" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eeeeee;strokeColor=#82b366;dashed=1;fontSize=10" vertex="1" parent="1">
+          <mxGeometry x="160" y="520" width="230" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="n41" value="CUSTOM_ACTIVITIES_TRANSIENT" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eeeeee;strokeColor=#82b366;dashed=1;fontSize=10" vertex="1" parent="1">
+          <mxGeometry x="590" y="520" width="230" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="n42" value="CLOSE_CRM_USERS_TRANSIENT&lt;br&gt;&lt;i&gt;proposed — not in the model&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eeeeee;strokeColor=#d6b656;dashed=1;fontSize=10" vertex="1" parent="1">
+          <mxGeometry x="870" y="520" width="230" height="45" as="geometry" />
+        </mxCell>
+
+        <mxCell id="n50" value="&lt;b&gt;LEAD_ACTIVITIES_PROCESSED&lt;/b&gt;&lt;br&gt;LATERAL FLATTEN · 189,808/day · MERGE" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=10" vertex="1" parent="1">
+          <mxGeometry x="160" y="595" width="230" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="n51" value="&lt;b&gt;CUSTOM_ACTIVITIES&lt;/b&gt;&lt;br&gt;id → name dictionary · 29 + 235" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=10" vertex="1" parent="1">
+          <mxGeometry x="590" y="595" width="230" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="n52" value="&lt;b&gt;CLOSE_CRM_USERS_PROCESSED&lt;/b&gt;&lt;br&gt;190,835/day → &lt;b&gt;457 distinct&lt;/b&gt; · dedup in transient" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=10" vertex="1" parent="1">
+          <mxGeometry x="870" y="595" width="230" height="55" as="geometry" />
+        </mxCell>
+
+        <mxCell id="n60" value="CUSTOM_ACTIVITIES_ALL_LEADS_DETAILS&lt;br&gt;WRAPPED_ACTIVITIES" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=10" vertex="1" parent="1">
+          <mxGeometry x="200" y="685" width="210" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="n61" value="LEAD_ACTIVITIES_EMAIL&lt;br&gt;_type = 'Email'" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=10" vertex="1" parent="1">
+          <mxGeometry x="430" y="685" width="180" height="50" as="geometry" />
+        </mxCell>
+
+        <mxCell id="n70" value="&lt;b&gt;LEADS_ACTIVITIES_SUMMARY&lt;/b&gt;&amp;nbsp;&amp;nbsp;—&amp;nbsp;&amp;nbsp;activities × dictionary × users&lt;br&gt;the one table the entire Gold layer reads from&amp;nbsp;&amp;nbsp;·&amp;nbsp;&amp;nbsp;join the dictionary on &lt;b&gt;field id&lt;/b&gt;, never on name&lt;br&gt;name resolution: COALESCE(first + last, email, user_id) — some user records have null names" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#b9e0b0;strokeColor=#82b366;fontSize=11" vertex="1" parent="1">
+          <mxGeometry x="160" y="770" width="940" height="60" as="geometry" />
+        </mxCell>
+
+        <mxCell id="n80" value="INBOUND_&lt;br&gt;STRATEGIES_BOOKED&lt;br&gt;&lt;i&gt;3) Triage Call&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10" vertex="1" parent="1">
+          <mxGeometry x="160" y="875" width="172" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="n81" value="OUTBOUND_&lt;br&gt;PROSPECT_DIALS&lt;br&gt;&lt;i&gt;1) Prospecting&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10" vertex="1" parent="1">
+          <mxGeometry x="352" y="875" width="172" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="n82" value="OUTBOUND_&lt;br&gt;STRATEGIES_BOOKED&lt;br&gt;&lt;i&gt;outcome = 2. SC Sched&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10" vertex="1" parent="1">
+          <mxGeometry x="544" y="875" width="172" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="n83" value="ALL_STRATEGIES_&lt;br&gt;DETAILS&lt;br&gt;&lt;i&gt;5) + 6) Strategy Call&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10" vertex="1" parent="1">
+          <mxGeometry x="736" y="875" width="172" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="n84" value="SALES_DETAILS&lt;br&gt;&lt;i&gt;7) + 8) New Sale&lt;/i&gt;&lt;br&gt;&lt;i&gt;contract value · cash&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10" vertex="1" parent="1">
+          <mxGeometry x="928" y="875" width="172" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="n85" value="views, not tables — Gold is read once a day, by the export step and nothing else" style="text;html=1;align=left;verticalAlign=middle;fontSize=10;fontColor=#777777;fontStyle=2" vertex="1" parent="1">
+          <mxGeometry x="1130" y="890" width="290" height="45" as="geometry" />
+        </mxCell>
+
+        <mxCell id="n90" value="&lt;b&gt;Inbound Setter Report&lt;/b&gt; · daily&lt;br&gt;dea_setter_report/inbound/&lt;br&gt;&lt;i&gt;+ ALL_STRATEGIES, SALES&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=10" vertex="1" parent="1">
+          <mxGeometry x="160" y="990" width="226" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="n91" value="&lt;b&gt;Outbound Setter Report&lt;/b&gt; · daily&lt;br&gt;dea_setter_report/outbound/&lt;br&gt;&lt;i&gt;+ OUTBOUND_BOOKED, ALL_STRATEGIES, SALES&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=10" vertex="1" parent="1">
+          <mxGeometry x="398" y="990" width="226" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="n92" value="&lt;b&gt;Closer Report&lt;/b&gt; · &lt;b&gt;monthly&lt;/b&gt;&lt;br&gt;dea_closer_report/closer_report/&lt;br&gt;&lt;i&gt;+ SALES_DETAILS&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=10" vertex="1" parent="1">
+          <mxGeometry x="636" y="990" width="226" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="n93" value="&lt;b&gt;Objections Faced Report&lt;/b&gt; · daily&lt;br&gt;dea_closer_report/objections_faced/&lt;br&gt;&lt;i&gt;array, not string — FLATTEN&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=10" vertex="1" parent="1">
+          <mxGeometry x="874" y="990" width="226" height="70" as="geometry" />
+        </mxCell>
+
+        <mxCell id="n95" value="&lt;b&gt;S3 external stage&lt;/b&gt;&amp;nbsp;&amp;nbsp;—&amp;nbsp;&amp;nbsp;COPY INTO @stage/dea_*_report/" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11" vertex="1" parent="1">
+          <mxGeometry x="430" y="1110" width="440" height="50" as="geometry" />
+        </mxCell>
+
+        <mxCell id="n100" value="&lt;b&gt;ORCHESTRATION&lt;/b&gt;&lt;br&gt;Snowflake Streams + Tasks&lt;br&gt;&lt;br&gt;TASK_ROOT_INGEST  (daily, after 12:30 UTC)&lt;br&gt;&amp;nbsp;&amp;nbsp;├─ TASK_SILVER_USERS&lt;br&gt;&amp;nbsp;&amp;nbsp;├─ TASK_SILVER_DICTIONARY&lt;br&gt;&amp;nbsp;&amp;nbsp;└─ TASK_SILVER_ACTIVITIES&lt;br&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;└─ TASK_SILVER_SUMMARY&lt;br&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;└─ &lt;b&gt;TASK_VALIDATE&lt;/b&gt;&lt;br&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;└─ TASK_EXPORT_REPORTS&lt;br&gt;&lt;br&gt;Child tasks gated on SYSTEM$STREAM_HAS_DATA()&lt;br&gt;— dependency gating, not change detection;&lt;br&gt;the hash-based MERGE does that.&lt;br&gt;&lt;br&gt;12:30 UTC is deduced, not padded: the brief's&lt;br&gt;07:30 EST SLA is only consistent with&lt;br&gt;insert_date being UTC.&lt;br&gt;&lt;br&gt;One XS warehouse. No Airflow, dbt or Spark." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=10;align=left;verticalAlign=top;spacing=10" vertex="1" parent="1">
+          <mxGeometry x="1130" y="490" width="330" height="320" as="geometry" />
+        </mxCell>
+
+        <mxCell id="n101" value="&lt;b&gt;REPAIR UDF (Python)&lt;/b&gt;&lt;br&gt;&lt;br&gt;Two tables hold stringified JSON where the apostrophe is both delimiter and content — unparseable by design.&lt;br&gt;&lt;br&gt;&lt;b&gt;Why a UDF and not SQL regex:&lt;/b&gt; each payload is one string holding hundreds of records — 264 in the dictionary, up to 457 users. SQL would need two REGEXP_SUBSTR_ALL scans zipped by position, and one bad record shifts every pair after it, silently.&lt;br&gt;&lt;br&gt;The UDF keeps each id bound to its own name. One bad record = one null you can count.&lt;br&gt;&lt;br&gt;No general parser. No quarantine table." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10;align=left;verticalAlign=top;spacing=10" vertex="1" parent="1">
+          <mxGeometry x="1130" y="825" width="330" height="235" as="geometry" />
+        </mxCell>
+
+        <mxCell id="n102" value="&lt;b&gt;MD5_HASH over the 21 target columns&lt;/b&gt;&lt;br&gt;&lt;br&gt;Full payload churns on 151 opt-out flips; DATE_UPDATED alone misses activity_at, status, updated_by, attendees.&lt;br&gt;&lt;br&gt;The hash is &lt;b&gt;detection&lt;/b&gt;; Bronze is &lt;b&gt;retention&lt;/b&gt;. A separate key-set check names any new field — which a hash never could.&lt;br&gt;&lt;br&gt;No WHEN NOT MATCHED BY SOURCE: a disappeared activity keeps its last known state. Deliberate." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=10;align=left;verticalAlign=top;spacing=10" vertex="1" parent="1">
+          <mxGeometry x="1130" y="1075" width="330" height="195" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#6c8ebf;strokeWidth=1.5;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0" edge="1" parent="1" source="n10" target="n11"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#6c8ebf;strokeWidth=1.5;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0" edge="1" parent="1" source="n11" target="n20"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#d79b00;strokeWidth=1.5;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.468;entryY=0;entryDx=0;entryDy=0" edge="1" parent="1" source="n20" target="n21"><mxGeometry relative="1" as="geometry" /></mxCell>
+
+        <mxCell id="e4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#999999;strokeWidth=1.5;exitX=0.122;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0" edge="1" parent="1" source="n21" target="n30"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#999999;strokeWidth=1.5;exitX=0.580;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0" edge="1" parent="1" source="n21" target="n31"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#999999;strokeWidth=1.5;exitX=0.878;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0" edge="1" parent="1" source="n21" target="n32"><mxGeometry relative="1" as="geometry" /></mxCell>
+
+        <mxCell id="e7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#82b366;strokeWidth=1.5;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0" edge="1" parent="1" source="n30" target="n40"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#82b366;strokeWidth=1.5;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0" edge="1" parent="1" source="n31" target="n41"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e9" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#82b366;strokeWidth=1.5;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0" edge="1" parent="1" source="n32" target="n42"><mxGeometry relative="1" as="geometry" /></mxCell>
+
+        <mxCell id="e10" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#82b366;strokeWidth=1.5;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0" edge="1" parent="1" source="n40" target="n50"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e11" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#82b366;strokeWidth=1.5;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0" edge="1" parent="1" source="n41" target="n51"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e12" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#82b366;strokeWidth=1.5;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0" edge="1" parent="1" source="n42" target="n52"><mxGeometry relative="1" as="geometry" /></mxCell>
+
+        <mxCell id="e13" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#82b366;strokeWidth=1.5;exitX=0.63;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0" edge="1" parent="1" source="n50" target="n60"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e14" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#82b366;strokeWidth=1.5;exitX=0.95;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0" edge="1" parent="1" source="n50" target="n61"><mxGeometry relative="1" as="geometry" /></mxCell>
+
+        <mxCell id="e15" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#82b366;strokeWidth=1.5;exitX=0.048;exitY=1;exitDx=0;exitDy=0;entryX=0.012;entryY=0;entryDx=0;entryDy=0" edge="1" parent="1" source="n50" target="n70"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e16" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#82b366;strokeWidth=1.5;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.154;entryY=0;entryDx=0;entryDy=0" edge="1" parent="1" source="n60" target="n70"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e17" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#82b366;strokeWidth=1.5;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.580;entryY=0;entryDx=0;entryDy=0" edge="1" parent="1" source="n51" target="n70"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e18" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#82b366;strokeWidth=1.5;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.878;entryY=0;entryDx=0;entryDy=0" edge="1" parent="1" source="n52" target="n70"><mxGeometry relative="1" as="geometry" /></mxCell>
+
+        <mxCell id="e19" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#d6b656;strokeWidth=1.5;exitX=0.091;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0" edge="1" parent="1" source="n70" target="n80"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e20" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#d6b656;strokeWidth=1.5;exitX=0.296;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0" edge="1" parent="1" source="n70" target="n81"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e21" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#d6b656;strokeWidth=1.5;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0" edge="1" parent="1" source="n70" target="n82"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e22" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#d6b656;strokeWidth=1.5;exitX=0.704;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0" edge="1" parent="1" source="n70" target="n83"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e23" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#d6b656;strokeWidth=1.5;exitX=0.909;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0" edge="1" parent="1" source="n70" target="n84"><mxGeometry relative="1" as="geometry" /></mxCell>
+
+        <mxCell id="e24" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#9673a6;strokeWidth=1.5;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0" edge="1" parent="1" source="n80" target="n90"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e25" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#9673a6;strokeWidth=1.5;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0" edge="1" parent="1" source="n81" target="n91"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e26" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#9673a6;strokeWidth=1.5;exitX=0.25;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0" edge="1" parent="1" source="n83" target="n92"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e27" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#9673a6;strokeWidth=1.5;exitX=0.75;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0" edge="1" parent="1" source="n83" target="n93"><mxGeometry relative="1" as="geometry" /></mxCell>
+
+        <mxCell id="e28" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#d79b00;strokeWidth=1.5;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.1;entryY=0;entryDx=0;entryDy=0" edge="1" parent="1" source="n90" target="n95"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e29" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#d79b00;strokeWidth=1.5;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.3;entryY=0;entryDx=0;entryDy=0" edge="1" parent="1" source="n91" target="n95"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e30" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#d79b00;strokeWidth=1.5;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.6;entryY=0;entryDx=0;entryDy=0" edge="1" parent="1" source="n92" target="n95"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e31" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#d79b00;strokeWidth=1.5;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.9;entryY=0;entryDx=0;entryDy=0" edge="1" parent="1" source="n93" target="n95"><mxGeometry relative="1" as="geometry" /></mxCell>
+
+        <mxCell id="lg1" value="dashed border = transient staging table&amp;nbsp;&amp;nbsp;·&amp;nbsp;&amp;nbsp;amber dashed = proposed addition to the prescribed model&amp;nbsp;&amp;nbsp;·&amp;nbsp;&amp;nbsp;each report also joins the views named inside it" style="text;html=1;align=left;verticalAlign=middle;fontSize=10;fontColor=#888888;fontStyle=2" vertex="1" parent="1">
+          <mxGeometry x="160" y="1175" width="940" height="25" as="geometry" />
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

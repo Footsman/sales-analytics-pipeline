@@ -1,0 +1,22 @@
+﻿# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Exported data — never commit
+out/
+*.json
+*.json.gz
+*.ndjson
+*.csv
+
+# Secrets
+.env
+*.env
+credentials
+*.pem
+*accessKeys*.csv
+
+# OS
+Thumbs.db
+.DS_Store
