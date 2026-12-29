@@ -2,7 +2,7 @@
 -- SILVER CHECKS
 -- Each has a right answer derived from the pipeline itself. None is keyed
 -- to expected volume. Baselines in the comments were measured on the
--- 31-load-day backfill, 2026-09-18 to 2026-12-17.
+-- 43-load-day Bronze, activity window 2026-09-18 to 2026-12-29.
 -- =====================================================================
 
 USE ROLE ACCOUNTADMIN;
@@ -14,7 +14,7 @@ USE WAREHOUSE SALES_WH;
 --    TARGET_ROWS must equal the distinct (lead, activity) pairs in the
 --    transient, and must exceed DISTINCT_ACTIVITIES by the lead-merge
 --    count. Equal values mean the two-column merge key stopped working.
---    Baseline: 711,625 rows / 711,279 activities / gap 346.
+--    Baseline: 894,499 rows / 894,080 activities / gap 419.
 SELECT COUNT(*)                    AS TARGET_ROWS,
        COUNT(DISTINCT ACTIVITY_ID) AS DISTINCT_ACTIVITIES,
        COUNT(*) - COUNT(DISTINCT ACTIVITY_ID) AS LEAD_MERGE_GAP,
@@ -31,7 +31,7 @@ FROM LEAD_ACTIVITIES_PROCESSED;
 --    Close retains records for departed staff, so every user id appearing
 --    in activity data resolves, even in the oldest part of the window.
 --    A non-zero value means the users extraction broke.
---    Baseline: 695,862 with a user id, 0 missing, 0 distinct missing.
+--    Baseline: 0 missing, 0 distinct missing.
 SELECT COUNT(*)                                                    AS ACTIVITIES,
        COUNT(a.USER_ID)                                            AS WITH_USER_ID,
        SUM(IFF(a.USER_ID IS NOT NULL AND u.USER_ID IS NULL, 1, 0)) AS MISSING_FROM_ROSTER,
@@ -43,7 +43,8 @@ LEFT JOIN CLOSE_CRM_USERS_PROCESSED u ON u.USER_ID = a.USER_ID;
 -- 4. UNRESOLVED DICTIONARY FIELDS. MISSING_FROM_DICTIONARY must be zero.
 --    This is the check that catches the alphabetical-key-ordering
 --    assumption in the regex extraction failing.
---    Baseline: 97 fields used across 91 days, 0 missing.
+--    Baseline: 0 missing. The count of fields in use grows as the
+--    window lengthens; only the zero matters.
 WITH used AS (
   SELECT DISTINCT REPLACE(kv.key, 'custom.', '') AS field_id
   FROM CUSTOM_ACTIVITIES_ALL_LEADS_DETAILS det,
@@ -70,7 +71,7 @@ WHERE act.TYPE = 'CustomActivity'
 -- 6. SUMMARY RESOLUTION.
 --    UNRESOLVED_USER must be zero. UNRESOLVED_ACTIVITY_TYPE must equal
 --    the orphan count above; anything larger means a stale input table.
---    Baseline: 856,015 rows / 2 unresolved types / 0 unresolved users.
+--    Baseline: 1,055,061 rows / 2 unresolved types / 0 unresolved users.
 SELECT COUNT(*)                                                                  AS SUMMARY_ROWS,
        SUM(IFF(CUSTOM_ACTIVITY_ID IS NOT NULL AND CUSTOM_ACTIVITY IS NULL, 1, 0)) AS UNRESOLVED_ACTIVITY_TYPE,
        SUM(IFF(USER_ID IS NOT NULL AND DEA_INTERNAL_NAME IS NULL, 1, 0))          AS UNRESOLVED_USER,
@@ -104,7 +105,11 @@ ORDER BY FIELD_IDS DESC, 1;
 -- 9. NON-FAILING ALERT: dictionary size.
 --    A drop to zero or near-zero is a hard failure. Any other change is
 --    news, not an outage: it means the source added or retired a field.
---    Baseline: 29 activity types, 235 field definitions.
+--    Baseline: 29 activity types, 138 distinct fields, 235 pairs.
+--    Fields are shared across activity types, which is why the
+--    objections field appears on both Strategy Call and SC Follow Up.
+--    The 235 carried through the profiling notes is the pair count,
+--    not a field count.
 SELECT COUNT(DISTINCT CUSTOM_ACTIVITY_ID)         AS ACTIVITY_TYPES,
        COUNT(DISTINCT CUSTOM_ACTIVITY_OUTCOME_ID) AS FIELD_DEFINITIONS,
        COUNT(*)                                   AS PAIRS

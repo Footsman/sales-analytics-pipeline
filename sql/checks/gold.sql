@@ -3,7 +3,8 @@
 -- Conservation and known defects. Deliberately no volume checks: Gold is
 -- views over Silver, they cannot go stale, and a row count moving is
 -- business reality rather than a pipeline fault.
--- Baselines measured on 2026-09-18 to 2026-12-17.
+-- Baselines measured on the 43-load-day Bronze, activity window
+-- 2026-09-18 to 2026-12-29.
 -- =====================================================================
 
 USE ROLE ACCOUNTADMIN;
@@ -14,7 +15,7 @@ USE WAREHOUSE SALES_WH;
 -- 1. ATTRIBUTION INTEGRITY. MIN_LAG must be >= 0 and ATTRIBUTED_CALLS
 --    must equal DISTINCT_CALLS. A negative lag means a call was credited
 --    to a dial that happened after it, which is how the first cohort
---    attempt failed. Baseline: 0 / 78 / 3,266 / 3,266.
+--    attempt failed. Baseline: 0 / 86 / 3,617 / 3,617.
 SELECT MIN(DATEDIFF('day', DIAL_DATE, ACTIVITY_LOG_DATE)) AS MIN_LAG,
        MAX(DATEDIFF('day', DIAL_DATE, ACTIVITY_LOG_DATE)) AS MAX_LAG,
        COUNT(*)                                           AS ATTRIBUTED_CALLS,
@@ -22,9 +23,13 @@ SELECT MIN(DATEDIFF('day', DIAL_DATE, ACTIVITY_LOG_DATE)) AS MIN_LAG,
 FROM OUTBOUND_SC_ATTRIBUTED;
 
 -- 2. CONSERVATION: the closer report against its source view.
---    GAP must equal NULL_SC_DATE exactly. The report filters out rows
---    with no DATE_OF_STRATEGY_CALL, so the difference is accounted for
---    or a join is dropping rows. Baseline: 5,754 - 5,747 = 7 = 7.
+--    GAP must equal NULL_SC_DATE, and in practice both are zero.
+--    DATE_OF_STRATEGY_CALL is a COALESCE onto ACTIVITY_AT, so it is
+--    effectively never null and the report's WHERE clause filters
+--    nothing. Any gap therefore means a join is dropping rows.
+--    This check found exactly that: 8 calls with a null CLOSER_NAME
+--    failed to rejoin the spine, because NULL = NULL is unknown.
+--    Fixed with EQUAL_NULL in build/gold.sql. Baseline now 0 / 0.
 WITH src AS (
   SELECT COUNT(*) AS strategy_calls,
          SUM(IFF(DATE_OF_STRATEGY_CALL IS NULL, 1, 0)) AS null_sc_date
@@ -39,11 +44,28 @@ SELECT src.strategy_calls          AS SOURCE_CALLS,
        src.null_sc_date            AS NULL_SC_DATE
 FROM src, rpt;
 
+-- 2b. CONSERVATION: the setter reports against their source views.
+--     Same failure mode as check 2, on the setter name rather than the
+--     closer name. Nothing would have caught this before, which is why
+--     it is here. Both gaps must be zero.
+SELECT 'outbound' AS REPORT,
+       (SELECT COUNT(*) FROM OUTBOUND_STRATEGIES_BOOKED)           AS SOURCE_ROWS,
+       (SELECT SUM(total_outbound_calls) FROM RPT_OUTBOUND_SETTER) AS REPORT_ROWS,
+       (SELECT COUNT(*) FROM OUTBOUND_STRATEGIES_BOOKED)
+         - (SELECT SUM(total_outbound_calls) FROM RPT_OUTBOUND_SETTER) AS GAP
+UNION ALL
+SELECT 'inbound',
+       (SELECT COUNT(*) FROM INBOUND_STRATEGIES_BOOKED),
+       (SELECT SUM(inbound_booked) FROM RPT_INBOUND_SETTER),
+       (SELECT COUNT(*) FROM INBOUND_STRATEGIES_BOOKED)
+         - (SELECT SUM(inbound_booked) FROM RPT_INBOUND_SETTER);
+
 -- 3. KNOWN DEFECT: set_to_show_rate above 1.0.
 --    ALL_STRATEGIES_DETAILS runs more than one row per lead, so a setter
 --    can show more calls than they set on a given day. Track the rate,
 --    not the raw count: it falls as volume rises because these are
---    small-number artifacts. Baseline: 11 of 797 cells, max 2.0.
+--    small-number artifacts. Baseline at 31 load days: 11 of 797
+--    cells, 1.38%, max 2.0. Re-measure after the EQUAL_NULL fix.
 SELECT COUNT(*)                              AS CELLS_WITH_SETS,
        SUM(IFF(set_to_show_rate > 1, 1, 0))  AS CELLS_OVER_ONE,
        ROUND(100.0 * SUM(IFF(set_to_show_rate > 1, 1, 0)) / NULLIF(COUNT(*),0), 2)
@@ -64,7 +86,8 @@ FROM ALL_STRATEGIES_DETAILS;
 --    Roughly two strategy calls in five have no booking dial or triage to
 --    trace back to, and more history barely moves it (46.5% at 60 days,
 --    42.8% at 91). Open question for Avirup, not a pipeline defect.
---    Baseline: 5,754 calls / 3,266 outbound / 72 triage / 2,463 untraced.
+--    Baseline: 6,381 calls, 3,617 traced to an outbound dial. Watch
+--    PCT_UNTRACED rather than the count; it sat near 43%.
 WITH keyed AS (
   SELECT ROW_NUMBER() OVER (ORDER BY LEAD_ID, ACTIVITY_LOG_DATE) AS SC_ROW_KEY, LEAD_ID
   FROM ALL_STRATEGIES_DETAILS
@@ -113,7 +136,8 @@ FROM RPT_INBOUND_SETTER;
 -- 8. OBJECTIONS DENOMINATOR.
 --    TOTAL_CALLS must equal the mixed plus real-objection-only groups.
 --    If it matches the all-calls figure instead, the no-show filter in
---    RPT_OBJECTIONS_FACED has been lost. Baseline: 1,594 = 13 + 1,581.
+--    RPT_OBJECTIONS_FACED has been lost. Baseline: 1,809 evaluated,
+--    3,589 no-show-only excluded.
 WITH kinds AS (
   SELECT CASE
            WHEN ARRAY_SIZE(objections) = 1

@@ -272,6 +272,14 @@ QUALIFY ROW_NUMBER() OVER (PARTITION BY sl.SALE_ROW_KEY
 -- 3. THE FOUR REPORTS.
 --    Column names follow the prescribed data model exactly, typos
 --    included: avg_vaue, "Wsn't Lkng Fr Wht We Offrd%".
+--
+--    All three spine joins use EQUAL_NULL on the name column, not =.
+--    Each report builds a spine by unioning its aggregates, then joins
+--    back to them. A group whose setter or closer name is null appears
+--    in the spine, but NULL = NULL is unknown rather than true, so it
+--    fails to rejoin its own aggregate and COALESCE returns zero. The
+--    row survives; its counts silently vanish. Measured: 8 strategy
+--    calls with no closer name were being dropped from RPT_CLOSER.
 -- ---------------------------------------------------------------------
 
 CREATE OR REPLACE VIEW RPT_OUTBOUND_SETTER AS
@@ -319,9 +327,9 @@ SELECT sp.dt                               AS dial_date,
        COALESCE(s.total_revenue, 0)        AS total_revenue,
        ROUND(s.total_revenue / NULLIF(s.total_sale, 0), 2) AS average_order_value
 FROM spine sp
-LEFT JOIN dial_agg d ON d.dial_date = sp.dt AND d.setter = sp.setter
-LEFT JOIN sc_agg   c ON c.dt        = sp.dt AND c.setter = sp.setter
-LEFT JOIN sale_agg s ON s.dt        = sp.dt AND s.setter = sp.setter;
+LEFT JOIN dial_agg d ON d.dial_date = sp.dt AND EQUAL_NULL(d.setter, sp.setter)
+LEFT JOIN sc_agg   c ON c.dt        = sp.dt AND EQUAL_NULL(c.setter, sp.setter)
+LEFT JOIN sale_agg s ON s.dt        = sp.dt AND EQUAL_NULL(s.setter, sp.setter);
 
 CREATE OR REPLACE VIEW RPT_INBOUND_SETTER AS
 WITH triage_agg AS (
@@ -369,9 +377,9 @@ SELECT sp.dt                               AS triage_date,
        ROUND(COALESCE(s.total_sales,0) / NULLIF(t.inbound_taken,0), 4) AS sale_rate,
        ROUND(s.total_revenue / NULLIF(s.total_sales, 0), 2) AS average_order_value
 FROM spine sp
-LEFT JOIN triage_agg t ON t.triage_date = sp.dt AND t.setter = sp.setter
-LEFT JOIN sc_agg     c ON c.dt          = sp.dt AND c.setter = sp.setter
-LEFT JOIN sale_agg   s ON s.dt          = sp.dt AND s.setter = sp.setter;
+LEFT JOIN triage_agg t ON t.triage_date = sp.dt AND EQUAL_NULL(t.setter, sp.setter)
+LEFT JOIN sc_agg     c ON c.dt          = sp.dt AND EQUAL_NULL(c.setter, sp.setter)
+LEFT JOIN sale_agg   s ON s.dt          = sp.dt AND EQUAL_NULL(s.setter, sp.setter);
 
 CREATE OR REPLACE VIEW RPT_CLOSER AS
 WITH call_agg AS (
@@ -419,8 +427,10 @@ SELECT sp.CLOSER_NAME,
        ROUND(s.avg_vaue, 2)                AS avg_vaue,
        COALESCE(s.cash_collected, 0)       AS cash_collected
 FROM spine sp
-LEFT JOIN call_agg c ON c.CLOSER_NAME = sp.CLOSER_NAME AND c.call_year_month = sp.call_year_month
-LEFT JOIN sale_agg s ON s.CLOSER_NAME = sp.CLOSER_NAME AND s.call_year_month = sp.call_year_month;
+LEFT JOIN call_agg c ON EQUAL_NULL(c.CLOSER_NAME, sp.CLOSER_NAME)
+                    AND c.call_year_month = sp.call_year_month
+LEFT JOIN sale_agg s ON EQUAL_NULL(s.CLOSER_NAME, sp.CLOSER_NAME)
+                    AND s.call_year_month = sp.call_year_month;
 
 -- A no-show is not an evaluated call, so it is excluded from the
 -- denominator. Calls carrying No Show alongside a real objection stay in;
