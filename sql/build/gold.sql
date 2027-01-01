@@ -149,7 +149,11 @@ SELECT b.LEAD_ID,
                                                                       AS CASH_COLLECTED
 FROM base b
 LEFT JOIN SILVER.CLOSE_CRM_USERS_PROCESSED cl ON cl.USER_ID = b.CLOSER_USER_ID
-LEFT JOIN SILVER.CLOSE_CRM_USERS_PROCESSED st ON st.USER_ID = b.SETTER_USER_ID;
+LEFT JOIN SILVER.CLOSE_CRM_USERS_PROCESSED st ON st.USER_ID = b.SETTER_USER_ID
+-- Brief: a sale is valid only when the lead attended a strategy call.
+-- Checked per lead, not by date, because forms are often logged late.
+-- Sales left out here stay in Silver.
+WHERE b.LEAD_ID IN (SELECT LEAD_ID FROM ALL_STRATEGIES_DETAILS WHERE STATUS = 'Attended');
 
 CREATE OR REPLACE VIEW OUTBOUND_PROSPECT_DIALS AS
 SELECT s.LEAD_ID,
@@ -295,7 +299,7 @@ WITH dial_agg AS (
 sc_agg AS (
   SELECT DIAL_DATE AS dt, SETTER AS setter,
          SUM(IFF(STATUS = 'Attended', 1, 0))     AS total_closer_show,
-         SUM(IFF(OFFER_PRESENTED = 'Yes', 1, 0)) AS total_offer
+         SUM(IFF(OFFER_PRESENTED = 'Yes' AND STATUS = 'Attended', 1, 0)) AS total_offer
   FROM OUTBOUND_SC_ATTRIBUTED
   GROUP BY 1, 2
 ),
@@ -346,7 +350,7 @@ sc_agg AS (
   SELECT TRIAGE_DATE AS dt, SETTER AS setter,
          COUNT(*)                                AS strategy_call_booked,
          SUM(IFF(STATUS = 'Attended', 1, 0))     AS strategy_call_taken,
-         SUM(IFF(OFFER_PRESENTED = 'Yes', 1, 0)) AS total_offer
+         SUM(IFF(OFFER_PRESENTED = 'Yes' AND STATUS = 'Attended', 1, 0)) AS total_offer
   FROM INBOUND_SC_ATTRIBUTED
   GROUP BY 1, 2
 ),
