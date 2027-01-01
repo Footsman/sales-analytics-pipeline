@@ -16,16 +16,11 @@ USE SCHEMA SILVER;
 USE WAREHOUSE SALES_WH;
 
 -- ---------------------------------------------------------------------
--- 1. THE GATE.
+-- 1. ARRIVALS LOG.
 --
---    An append-only stream on the activities table. If it holds rows,
---    the morning upload landed. All four Bronze tables arrive in the
---    same upload, so one stream answers for all of them.
---
---    The root task consumes it, which advances its offset. A day the
---    upload fails, the DAG does not fire; the next successful day picks
---    up both days, because the transients rebuild from the whole Bronze
---    table rather than from the stream. A missed day self-heals.
+--    An append-only stream on the activities table. The Bronze load
+--    reads it after each run to record how many rows arrived. It does
+--    not gate the DAG (see 2a).
 -- ---------------------------------------------------------------------
 
 CREATE STREAM IF NOT EXISTS SALES_ANALYTICS.BRONZE.LEAD_ACTIVITIES_STREAM
@@ -444,29 +439,34 @@ RETURNS STRING
 LANGUAGE SQL
 AS
 $$
+DECLARE
+  run_date STRING;
+  copy_sql STRING;
+  copy_options STRING DEFAULT ' FILE_FORMAT = (FORMAT_NAME = SALES_ANALYTICS.GOLD.REPORT_CSV)
+    HEADER = TRUE SINGLE = TRUE OVERWRITE = TRUE';
 BEGIN
+  -- Named for the newest day of data loaded, not today's date, so a morning
+  -- with no upload cannot produce a file that looks like a new day.
+  SELECT TO_CHAR(MAX(INSERT_DATE), 'YYYY-MM-DD') INTO :run_date
+  FROM SALES_ANALYTICS.BRONZE.LEAD_ACTIVITIES_RAW;
 
-  COPY INTO @SALES_ANALYTICS.BRONZE.SALES_STAGE/dea_setter_report/inbound/inbound_setter_report.csv
-  FROM (SELECT * FROM SALES_ANALYTICS.GOLD.RPT_INBOUND_SETTER ORDER BY triage_date, setter)
-  FILE_FORMAT = (FORMAT_NAME = SALES_ANALYTICS.GOLD.REPORT_CSV)
-  HEADER = TRUE SINGLE = TRUE OVERWRITE = TRUE;
+  copy_sql := 'COPY INTO @SALES_ANALYTICS.BRONZE.SALES_STAGE/dea_setter_report/inbound/inbound_setter_report_' || run_date || '.csv
+    FROM (SELECT * FROM SALES_ANALYTICS.GOLD.RPT_INBOUND_SETTER ORDER BY triage_date, setter)' || copy_options;
+  EXECUTE IMMEDIATE :copy_sql;
 
-  COPY INTO @SALES_ANALYTICS.BRONZE.SALES_STAGE/dea_setter_report/outbound/outbound_setter_report.csv
-  FROM (SELECT * FROM SALES_ANALYTICS.GOLD.RPT_OUTBOUND_SETTER ORDER BY dial_date, setter)
-  FILE_FORMAT = (FORMAT_NAME = SALES_ANALYTICS.GOLD.REPORT_CSV)
-  HEADER = TRUE SINGLE = TRUE OVERWRITE = TRUE;
+  copy_sql := 'COPY INTO @SALES_ANALYTICS.BRONZE.SALES_STAGE/dea_setter_report/outbound/outbound_setter_report_' || run_date || '.csv
+    FROM (SELECT * FROM SALES_ANALYTICS.GOLD.RPT_OUTBOUND_SETTER ORDER BY dial_date, setter)' || copy_options;
+  EXECUTE IMMEDIATE :copy_sql;
 
-  COPY INTO @SALES_ANALYTICS.BRONZE.SALES_STAGE/dea_closer_report/closer_report/closer_report.csv
-  FROM (SELECT * FROM SALES_ANALYTICS.GOLD.RPT_CLOSER ORDER BY call_year_month, CLOSER_NAME)
-  FILE_FORMAT = (FORMAT_NAME = SALES_ANALYTICS.GOLD.REPORT_CSV)
-  HEADER = TRUE SINGLE = TRUE OVERWRITE = TRUE;
+  copy_sql := 'COPY INTO @SALES_ANALYTICS.BRONZE.SALES_STAGE/dea_closer_report/closer_report/closer_report_' || run_date || '.csv
+    FROM (SELECT * FROM SALES_ANALYTICS.GOLD.RPT_CLOSER ORDER BY call_year_month, CLOSER_NAME)' || copy_options;
+  EXECUTE IMMEDIATE :copy_sql;
 
-  COPY INTO @SALES_ANALYTICS.BRONZE.SALES_STAGE/dea_closer_report/objections_faced/objections_faced_report.csv
-  FROM (SELECT * FROM SALES_ANALYTICS.GOLD.RPT_OBJECTIONS_FACED ORDER BY activity_date, closer_name)
-  FILE_FORMAT = (FORMAT_NAME = SALES_ANALYTICS.GOLD.REPORT_CSV)
-  HEADER = TRUE SINGLE = TRUE OVERWRITE = TRUE;
+  copy_sql := 'COPY INTO @SALES_ANALYTICS.BRONZE.SALES_STAGE/dea_closer_report/objections_faced/objections_faced_report_' || run_date || '.csv
+    FROM (SELECT * FROM SALES_ANALYTICS.GOLD.RPT_OBJECTIONS_FACED ORDER BY activity_date, closer_name)' || copy_options;
+  EXECUTE IMMEDIATE :copy_sql;
 
-  RETURN 'four reports written to stage';
+  RETURN 'four reports written for ' || run_date;
 END;
 $$;
 
@@ -475,8 +475,7 @@ $$;
 --
 --    Root loads Bronze from the stage at 16:00 UTC, clearing the
 --    laptop job in both DST seasons (13:30 summer, 14:30 winter).
---    The three Silver branches are
---    independent: different Bronze sources, different Silver targets,
+--    The three Silver branches are independent: different Bronze sources, different Silver targets,
 --    so they run in parallel. Summary waits on all three.
 --
 --    Validate and export are siblings, not a chain. Validate raises on
@@ -601,7 +600,7 @@ ALTER TASK SALES_ANALYTICS.SILVER.TASK_ROOT_INGEST       RESUME;
 --                  DATEADD('hour', -24, CURRENT_TIMESTAMP())))
 --   ORDER BY SCHEDULED_TIME DESC;
 --
--- What the gate has seen land:
+-- How many rows arrived each run:
 --   SELECT * FROM SALES_ANALYTICS.SILVER.PIPELINE_ARRIVALS
 --   ORDER BY RUN_AT DESC;
 --
@@ -611,8 +610,6 @@ ALTER TASK SALES_ANALYTICS.SILVER.TASK_ROOT_INGEST       RESUME;
 --
 -- Fire the whole DAG once, off schedule:
 --   EXECUTE TASK SALES_ANALYTICS.SILVER.TASK_ROOT_INGEST;
---   -- Confirm from TASK_HISTORY whether the WHEN clause was evaluated
---   -- on a manual run before relying on this with an empty stream.
 --
 -- Stop everything (root first, so no new run starts mid-change):
 --   ALTER TASK SALES_ANALYTICS.SILVER.TASK_ROOT_INGEST SUSPEND;

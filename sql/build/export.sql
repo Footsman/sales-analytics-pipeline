@@ -1,7 +1,7 @@
 -- =====================================================================
 -- EXPORT
--- Unloads the four prescribed reports to the stage. Runs only after the
--- Silver and Gold checks pass; a bad run must not reach this file.
+-- The file format for the four prescribed reports, and a listing of what
+-- has been written. TASK_EXPORT does the writing each day.
 --
 -- Column names, including the data model's typos (avg_vaue,
 -- Wsn't Lkng Fr Wht We Offrd%), are reproduced exactly so a reviewer
@@ -20,25 +20,9 @@ CREATE OR REPLACE FILE FORMAT SALES_ANALYTICS.GOLD.REPORT_CSV
   EMPTY_FIELD_AS_NULL = FALSE
   COMPRESSION = NONE;
 
-COPY INTO @SALES_ANALYTICS.BRONZE.SALES_STAGE/dea_setter_report/inbound/inbound_setter_report.csv
-FROM (SELECT * FROM SALES_ANALYTICS.GOLD.RPT_INBOUND_SETTER ORDER BY triage_date, setter)
-FILE_FORMAT = (FORMAT_NAME = SALES_ANALYTICS.GOLD.REPORT_CSV)
-HEADER = TRUE SINGLE = TRUE OVERWRITE = TRUE;
-
-COPY INTO @SALES_ANALYTICS.BRONZE.SALES_STAGE/dea_setter_report/outbound/outbound_setter_report.csv
-FROM (SELECT * FROM SALES_ANALYTICS.GOLD.RPT_OUTBOUND_SETTER ORDER BY dial_date, setter)
-FILE_FORMAT = (FORMAT_NAME = SALES_ANALYTICS.GOLD.REPORT_CSV)
-HEADER = TRUE SINGLE = TRUE OVERWRITE = TRUE;
-
-COPY INTO @SALES_ANALYTICS.BRONZE.SALES_STAGE/dea_closer_report/closer_report/closer_report.csv
-FROM (SELECT * FROM SALES_ANALYTICS.GOLD.RPT_CLOSER ORDER BY call_year_month, CLOSER_NAME)
-FILE_FORMAT = (FORMAT_NAME = SALES_ANALYTICS.GOLD.REPORT_CSV)
-HEADER = TRUE SINGLE = TRUE OVERWRITE = TRUE;
-
-COPY INTO @SALES_ANALYTICS.BRONZE.SALES_STAGE/dea_closer_report/objections_faced/objections_faced_report.csv
-FROM (SELECT * FROM SALES_ANALYTICS.GOLD.RPT_OBJECTIONS_FACED ORDER BY activity_date, closer_name)
-FILE_FORMAT = (FORMAT_NAME = SALES_ANALYTICS.GOLD.REPORT_CSV)
-HEADER = TRUE SINGLE = TRUE OVERWRITE = TRUE;
+-- The unloads live in SP_EXPORT_REPORTS (tasks.sql), which writes one
+-- dated file per report per day. To export by hand:
+--   CALL SALES_ANALYTICS.GOLD.SP_EXPORT_REPORTS();
 
 LIST @SALES_ANALYTICS.BRONZE.SALES_STAGE/dea_setter_report/;
 LIST @SALES_ANALYTICS.BRONZE.SALES_STAGE/dea_closer_report/;

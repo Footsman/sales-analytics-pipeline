@@ -381,15 +381,17 @@ LEFT JOIN triage_agg t ON t.triage_date = sp.dt AND EQUAL_NULL(t.setter, sp.sett
 LEFT JOIN sc_agg     c ON c.dt          = sp.dt AND EQUAL_NULL(c.setter, sp.setter)
 LEFT JOIN sale_agg   s ON s.dt          = sp.dt AND EQUAL_NULL(s.setter, sp.setter);
 
+-- The brief lists both numberings of No Show (3, 4) and Cancel- Nurture (7, 8).
+-- Strategy calls and follow-ups number the same outcome differently.
 CREATE OR REPLACE VIEW RPT_CLOSER AS
 WITH call_agg AS (
   SELECT CLOSER_NAME,
          TO_CHAR(DATE_OF_STRATEGY_CALL, 'YYYY-MM') AS call_year_month,
          COUNT(*) AS CALL_BOOKED,
          SUM(IFF(STRATEGY_CALL_OUTCOME = '2. Admin Cancel',          1, 0)) AS ADMIN_CANCEL,
-         SUM(IFF(STRATEGY_CALL_OUTCOME = '8. Cancel- Nurture',       1, 0)) AS CANCEL_NURTURE,
+         SUM(IFF(STRATEGY_CALL_OUTCOME IN ('7. Cancel- Nurture','8. Cancel- Nurture'), 1, 0)) AS CANCEL_NURTURE,
          SUM(IFF(STRATEGY_CALL_OUTCOME = '3. Cancel- Not Interested',1, 0)) AS CANCEL_NOT_INTEREST,
-         SUM(IFF(STRATEGY_CALL_OUTCOME = '4. No Show',               1, 0)) AS NO_SHOW,
+         SUM(IFF(STRATEGY_CALL_OUTCOME IN ('3. No Show','4. No Show'), 1, 0)) AS NO_SHOW,
          SUM(IFF(STATUS = 'Attended',                                1, 0)) AS STRTGY_CALL_SHW,
          SUM(IFF(STRATEGY_CALL_OUTCOME = '7. Lost',                  1, 0)) AS LOST
   FROM ALL_STRATEGIES_DETAILS
